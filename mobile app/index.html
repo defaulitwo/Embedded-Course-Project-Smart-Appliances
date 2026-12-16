@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ECEFEA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1514" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #ECEFEA;
+  --surface: #F8FAF7;
+  --ink: #16211F;
+  --ink2: #55645F;
+  --line: #CFD6D0;
+  --lamp: #F2A81D;
+  --on-lamp: #16211F;
+  --plug: #1F7A6B;
+  --on-plug: #FFFFFF;
+  --alarm: #C8321A;
+  --on-alarm: #FFFFFF;
+  --focus: #1F7A6B;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0F1514;
+    --surface: #172120;
+    --ink: #E7EEEA;
+    --ink2: #93A39C;
+    --line: #2A3834;
+    --lamp: #F5B73A;
+    --on-lamp: #16211F;
+    --plug: #3FB5A0;
+    --on-plug: #0F1514;
+    --alarm: #FF6B4F;
+    --on-alarm: #0F1514;
+    --focus: #3FB5A0;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+  min-height: 100vh;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 480px; margin: 0 auto; padding: 0 20px 32px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- Connection bar ---------- */
+.bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 0 14px;
+}
+.status { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink2); flex: none; }
+.dot.on { background: var(--plug); }
+.dot.busy { background: var(--lamp); animation: pulse 1s ease-in-out infinite; }
+.dot.stale { background: var(--alarm); }
+@keyframes pulse { 50% { opacity: .3; } }
+.status-text { font-weight: 600; }
+.status-sub { color: var(--ink2); font-size: 14px; }
+.btn {
+  border: 1.5px solid var(--ink); background: transparent; border-radius: 999px;
+  padding: 9px 18px; font-weight: 600; flex: none;
+}
+.btn.primary { background: var(--ink); color: var(--bg); }
+.btn:disabled { opacity: .4; }
+.link {
+  background: none; border: 0; padding: 4px 0; color: var(--ink2);
+  text-decoration: underline; font-size: 14px;
+}
+
+/* ---------- Alarm banner ---------- */
+.alarm {
+  display: none; background: var(--alarm); color: var(--on-alarm);
+  padding: 12px 16px; border-radius: 6px; font-weight: 600; margin-bottom: 8px;
+}
+.alarm.show { display: block; }
+
+/* ---------- Temperature ---------- */
+.temp { padding: 18px 0 8px; border-top: 1.5px solid var(--ink); }
+.temp-label { color: var(--ink2); font-size: 14px; }
+.temp-value {
+  font-size: clamp(76px, 26vw, 124px); font-weight: 200; line-height: 1;
+  letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 4px 0 18px;
+}
+.temp-value .unit { font-size: .32em; font-weight: 300; letter-spacing: 0; margin-left: .1em; color: var(--ink2); }
+.temp-value.hot { color: var(--alarm); }
+
+.gauge { position: relative; height: 10px; background: var(--line); border-radius: 5px; margin: 0 0 6px; }
+.gauge-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--plug); border-radius: 5px; transition: width .4s ease; }
+.gauge-fill.hot { background: var(--alarm); }
+.gauge-mark { position: absolute; top: -7px; bottom: -7px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; transition: left .3s ease; }
+.gauge-scale { display: flex; justify-content: space-between; color: var(--ink2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.gauge-limit-tag { color: var(--ink); font-weight: 600; }
+
+.spark { width: 100%; height: 60px; margin-top: 14px; display: block; }
+.spark path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.spark line { stroke: var(--ink2); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.spark-cap { color: var(--ink2); font-size: 13px; margin-top: 2px; }
+
+/* ---------- Door ---------- */
+.row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 0; border-top: 1px solid var(--line);
+}
+.row-title { font-weight: 600; }
+.row-sub { color: var(--ink2); font-size: 14px; }
+.door-state { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.door-state svg { width: 22px; height: 22px; }
+
+/* ---------- Door history ---------- */
+details.doorlog { border-top: 1px solid var(--line); padding: 14px 0 0; margin-bottom: 16px; }
+.events { list-style: none; margin: 10px 0 4px; padding: 0; max-height: 260px; overflow-y: auto; }
+.events li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.events li:first-child { border-top: 0; }
+.events .ev-state { font-weight: 600; }
+.events .ev-time { color: var(--ink2); font-size: 14px; text-align: right; }
+.events .empty { color: var(--ink2); display: block; }
+
+/* ---------- Switch tiles ---------- */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); }
+.tile {
+  text-align: left; border: 1.5px solid var(--line); background: var(--surface);
+  border-radius: 20px 20px 20px 6px; padding: 16px; min-height: 140px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.tile svg { width: 36px; height: 36px; }
+.tile-name { font-size: 18px; font-weight: 600; }
+.tile-state { font-size: 14px; color: var(--ink2); }
+.tile[aria-pressed="true"] { border-color: transparent; }
+.tile[aria-pressed="true"] .tile-state { color: inherit; opacity: .8; }
+.tile.lamp[aria-pressed="true"] { background: var(--lamp); color: var(--on-lamp); }
+.tile.plug[aria-pressed="true"] { background: var(--plug); color: var(--on-plug); }
+.tile.pending { opacity: .6; }
+.tile:disabled { opacity: .45; }
+
+/* ---------- Limit ---------- */
+.limit { padding: 16px 0; border-top: 1px solid var(--line); }
+.limit-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.limit-controls { display: flex; gap: 8px; align-items: stretch; }
+.step {
+  width: 48px; border: 1.5px solid var(--line); background: var(--surface);
+  border-radius: 12px; font-size: 24px; line-height: 1;
+}
+.limit input {
+  flex: 1; min-width: 0; text-align: center; font-size: 22px; font-weight: 600;
+  font-variant-numeric: tabular-nums; border: 1.5px solid var(--line); background: var(--surface);
+  border-radius: 12px; padding: 10px;
+}
+
+/* ---------- Log ---------- */
+details { border-top: 1px solid var(--line); padding: 14px 0 0; }
+summary { cursor: pointer; font-weight: 600; }
+.log {
+  margin: 12px 0 8px; padding: 10px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 8px; height: 180px; overflow-y: auto;
+  font: 12.5px/1.5 ui-monospace, "Roboto Mono", Menlo, monospace; white-space: pre-wrap; word-break: break-all;
+}
+.log .tx { color: var(--plug); }
+.log .sys { color: var(--ink2); font-style: italic; }
+.raw { display: flex; gap: 8px; }
+.raw input { flex: 1; min-width: 0; padding: 9px 12px; border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; }
+
+/* ---------- Notices ---------- */
+.notice { background: var(--surface); border: 1.5px solid var(--alarm); border-radius: 8px; padding: 14px 16px; margin: 8px 0 16px; display: none; }
+.notice.show { display: block; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 999px;
+  max-width: calc(100% - 40px); font-size: 15px; transition: opacity .2s ease, transform .2s ease;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+
+<body>
+<main>
+  <header class="bar">
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <div>
+        <div class="status-text" id="statusText">Not connected</div>
+        <div class="status-sub" id="statusSub">Pair the HC-05 in Android settings first</div>
+      </div>
+    </div>
+    <button class="btn primary" id="connectBtn" type="button">Connect</button>
+  </header>
+
+  <div class="notice" id="unsupported" role="alert">
+    <strong>Bluetooth serial isn’t available in this browser.</strong><br>
+    Open this page in Chrome on Android (version 137 or newer), over HTTPS.
+  </div>
+
+  <div id="pickRow" style="margin:-6px 0 8px"><button class="link" id="pickBtn" type="button">Choose a different device</button></div>
+
+  <div class="alarm" id="alarm" role="alert">Temperature is above the limit</div>
+
+  <section class="temp" aria-labelledby="tl">
+    <div class="temp-label" id="tl">Room temperature</div>
+    <div class="temp-value" id="tempValue" aria-live="polite">--.-<span class="unit">°C</span></div>
+    <div class="gauge" aria-hidden="true">
+      <div class="gauge-fill" id="gaugeFill"></div>
+      <div class="gauge-mark" id="gaugeMark"></div>
+    </div>
+    <div class="gauge-scale" aria-hidden="true">
+      <span id="gLo">0°</span><span class="gauge-limit-tag" id="gTag">limit 30°</span><span id="gHi">50°</span>
+    </div>
+    <svg class="spark" id="spark" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">
+      <line id="sparkLimit" x1="0" x2="300" y1="30" y2="30"></line>
+      <path id="sparkPath" d=""></path>
+    </svg>
+    <div class="spark-cap">Last two minutes. Dashed line is the limit.</div>
+  </section>
+
+  <div class="row">
+    <div>
+      <div class="row-title">Door</div>
+      <div class="row-sub">Reed switch on the frame</div>
+    </div>
+    <div class="door-state" id="doorState">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="doorIcon" d="M5 21V3h10v18M3 21h18M12 12h.01"/></svg>
+      <span id="doorText">Unknown</span>
+    </div>
+  </div>
+
+  <details class="doorlog">
+    <summary id="doorLogSummary">Door history</summary>
+    <ul class="events" id="doorEvents"></ul>
+    <button class="link" id="doorClear" type="button">Clear history</button>
+  </details>
+
+  <div class="tiles">
+    <button class="tile lamp" id="lampTile" type="button" aria-pressed="false" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>
+      <div><div class="tile-name">Lamp</div><div class="tile-state" id="lampState">Unknown</div></div>
+    </button>
+    <button class="tile plug" id="plugTile" type="button" aria-pressed="false" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0V7zM12 17v5"/></svg>
+      <div><div class="tile-name">Plug</div><div class="tile-state" id="plugState">Unknown</div></div>
+    </button>
+  </div>
+
+  <section class="limit" aria-labelledby="ll">
+    <div class="limit-head">
+      <div class="row-title" id="ll">Temperature limit</div>
+      <div class="row-sub" id="limitNote"></div>
+    </div>
+    <div class="limit-controls">
+      <button class="step" id="limitDown" type="button" aria-label="Lower limit by 1">−</button>
+      <input id="limitInput" type="number" inputmode="numeric" min="-55" max="150" step="1" value="30" aria-label="Limit in degrees Celsius">
+      <button class="step" id="limitUp" type="button" aria-label="Raise limit by 1">+</button>
+      <button class="btn primary" id="limitSet" type="button" disabled>Set limit</button>
+    </div>
+  </section>
+
+  <details>
+    <summary>Message log</summary>
+    <div class="log" id="log" role="log"></div>
+    <form class="raw" id="rawForm">
+      <input id="rawInput" placeholder="Send a raw command, e.g. STATUS?" autocomplete="off" autocapitalize="characters" aria-label="Raw command">
+      <button class="btn" type="submit" id="rawSend" disabled>Send</button>
+    </form>
+  </details>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   Home Control: Web Serial over Bluetooth Classic (HC-05, SPP)
+   Protocol (9600 baud, lines end in \n):
+     App -> board : LAMP:1/0  PLUG:1/0  LIMIT:n  STATUS?
+     Board -> app : TEMP:27.5  DOOR:OPEN/CLOSED  ALARM:1/0
+                    LAMP:x  PLUG:x  LIMIT:n (optional)  ACK:<cmd>  ERR:<line>
+   ============================================================ */
+
+const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb";
+const BAUD = 9600;
+const STALE_MS = 6000;       // no line from the board for this long = "not answering"
+const HISTORY_MAX = 120;     // one TEMP per second -> two minutes
+const LIMIT_MIN = -55, LIMIT_MAX = 150;   // LM35 range; board accepts -999..999
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------- State ---------- */
+const S = {
+  conn: "off",               // off | connecting | on | stale
+  lamp: null, plug: null,    // 0 | 1 | null (unknown)
+  door: null,                // "OPEN" | "CLOSED" | null
+  temp: null,                // degrees C (number) | null
+  alarm: 0,
+  limit: loadLimit(),
+  limitConfirmed: false
+};
+const pending = { lamp: false, plug: false };
+const pendingTimers = {};
+const history = [];
+
+let port = null, reader = null, writer = null;
+let readDone = Promise.resolve();
+let closing = false;
+let lastRx = 0;
+let userDisconnected = false;
+let doorSynced = false;      // true after the first DOOR line of this connection
+let doorLog = loadDoorLog();
+
+const encoder = new TextEncoder();
+
+function loadLimit() {
+  try {
+    const v = parseInt(localStorage.getItem("limit"), 10);
+    if (Number.isFinite(v) && v >= LIMIT_MIN && v <= LIMIT_MAX) return v;
+  } catch (e) {}
+  return 30;                 // APP_DEFAULT_LIMIT on the board
+}
+function saveLimit(v) { try { localStorage.setItem("limit", String(v)); } catch (e) {} }
+
+/* ---------- Door history (saved on this phone) ---------- */
+const DOOR_LOG_MAX = 200;
+function loadDoorLog() {
+  try {
+    const a = JSON.parse(localStorage.getItem("doorLog"));
+    if (Array.isArray(a)) return a.filter((e) => e && Number.isFinite(e.t) && (e.s === "OPEN" || e.s === "CLOSED"));
+  } catch (e) {}
+  return [];
+}
+function saveDoorLog() { try { localStorage.setItem("doorLog", JSON.stringify(doorLog)); } catch (e) {} }
+
+function addDoorEvent(state) {
+  doorLog.push({ t: Date.now(), s: state });
+  if (doorLog.length > DOOR_LOG_MAX) doorLog.shift();
+  saveDoorLog();
+  renderDoorLog();
+}
+
+function renderDoorLog() {
+  const ul = $("doorEvents");
+  ul.textContent = "";
+  $("doorLogSummary").textContent = "Door history (" + doorLog.length + ")";
+  if (!doorLog.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "No door changes recorded yet";
+    ul.appendChild(li);
+    return;
+  }
+  const opts = { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" };
+  for (let i = doorLog.length - 1; i >= 0; i--) {
+    const e = doorLog[i];
+    const li = document.createElement("li");
+    const a = document.createElement("span");
+    a.className = "ev-state";
+    a.textContent = e.s === "OPEN" ? "Opened" : "Closed";
+    const b = document.createElement("span");
+    b.className = "ev-time";
+    b.textContent = new Date(e.t).toLocaleString(undefined, opts);
+    li.appendChild(a);
+    li.appendChild(b);
+    ul.appendChild(li);
+  }
+}
+
+/* ---------- Small helpers ---------- */
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+function log(text, kind) {
+  const box = $("log");
+  const line = document.createElement("div");
+  if (kind) line.className = kind;
+  const prefix = kind === "tx" ? "→ " : kind === "sys" ? "" : "← ";
+  line.textContent = prefix + text;
+  box.appendChild(line);
+  while (box.childElementCount > 120) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- Connection ---------- */
+function setConn(state, note) {
+  S.conn = state;
+  const dot = $("dot"), txt = $("statusText"), sub = $("statusSub"), btn = $("connectBtn");
+  dot.className = "dot";
+  btn.disabled = state === "connecting";
+  if (state === "off") {
+    txt.textContent = "Not connected";
+    sub.textContent = note || "Pair the HC-05 in Android settings first";
+    btn.textContent = "Connect";
+    btn.classList.add("primary");
+  } else if (state === "connecting") {
+    dot.classList.add("busy");
+    txt.textContent = "Connecting…";
+    sub.textContent = note || "Opening the serial port";
+    btn.textContent = "Connecting";
+    btn.classList.remove("primary");
+  } else if (state === "on") {
+    dot.classList.add("on");
+    txt.textContent = "Connected";
+    sub.textContent = note || "Receiving from the board";
+    btn.textContent = "Disconnect";
+    btn.classList.remove("primary");
+  } else if (state === "stale") {
+    dot.classList.add("stale");
+    txt.textContent = "No data from the board";
+    sub.textContent = note || "Check the board’s power and the HC-05";
+    btn.textContent = "Disconnect";
+    btn.classList.remove("primary");
+  }
+  $("pickRow").style.display = state === "off" ? "" : "none";
+  render();
+}
+
+async function connect(forcePicker) {
+  if (!("serial" in navigator)) { $("unsupported").classList.add("show"); return; }
+  userDisconnected = false;
+  setConn("connecting");
+  try {
+    let p = null;
+    if (!forcePicker) {
+      const known = await navigator.serial.getPorts();
+      if (known.length === 1) p = known[0];
+    }
+    if (!p) {
+      try {
+        p = await navigator.serial.requestPort({ filters: [{ bluetoothServiceClassId: SPP_UUID }] });
+      } catch (e) {
+        if (e.name === "NotFoundError" || e.name === "SecurityError") throw e;
+        p = await navigator.serial.requestPort();   // older Chrome: no filter support
+      }
+    }
+    await openPort(p);
+  } catch (e) {
+    if (e.name === "NotFoundError") {
+      setConn("off", "No device was chosen");
+    } else {
+      log("Connect failed: " + e.message, "sys");
+      setConn("off", "Couldn’t open the port. Is the HC-05 on and paired?");
+    }
+  }
+}
+
+async function openPort(p) {
+  await p.open({ baudRate: BAUD });
+  port = p;
+  closing = false;
+  writer = p.writable.getWriter();
+  lastRx = Date.now();
+  doorSynced = false;
+  setConn("on", "Waiting for the board…");
+  log("Port open at " + BAUD + " baud", "sys");
+  readDone = readLoop(p);
+  S.limitConfirmed = false;
+  send("STATUS?");
+}
+
+async function readLoop(p) {
+  const dec = new TextDecoder();
+  let buf = "";
+  while (p.readable && !closing) {
+    reader = p.readable.getReader();
+    let ended = false;
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) { ended = true; break; }
+        if (!value) continue;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i).replace(/\r/g, "").trim();
+          buf = buf.slice(i + 1);
+          if (line) handleLine(line);
+        }
+        if (buf.length > 200) buf = "";      // junk with no newline: discard
+      }
+    } catch (e) {
+      if (!closing) log("Read error: " + e.message, "sys");
+    } finally {
+      try { reader.releaseLock(); } catch (e) {}
+      reader = null;
+    }
+    if (ended) break;
+  }
+  if (!closing) handleLost();
+}
+
+function handleLost() {
+  closing = true;
+  try { if (writer) writer.releaseLock(); } catch (e) {}
+  writer = null;
+  const p = port; port = null;
+  if (p) p.close().catch(() => {});
+  S.lamp = S.plug = null;
+  setConn("off", "Connection lost. Tap Connect to reconnect.");
+  toast("Bluetooth connection lost");
+}
+
+async function disconnect() {
+  userDisconnected = true;
+  closing = true;
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  await readDone;
+  try { if (writer) { writer.releaseLock(); } } catch (e) {}
+  writer = null;
+  try { if (port) await port.close(); } catch (e) {}
+  port = null;
+  S.lamp = S.plug = null;
+  log("Disconnected", "sys");
+  setConn("off");
+}
+
+async function send(cmd) {
+  if (!writer) return false;
+  try {
+    await writer.write(encoder.encode(cmd + "\n"));
+    log(cmd, "tx");
+    return true;
+  } catch (e) {
+    log("Write failed: " + e.message, "sys");
+    handleLost();
+    return false;
+  }
+}
+
+/* Detect a silent drop: Chrome on Android can't tell us when Bluetooth goes away */
+setInterval(() => {
+  if (S.conn === "on" && Date.now() - lastRx > STALE_MS) setConn("stale");
+}, 1000);
+
+/* ---------- Incoming lines ---------- */
+function handleLine(raw) {
+  lastRx = Date.now();
+  if (S.conn === "stale") setConn("on");
+  else if ($("statusSub").textContent === "Waiting for the board…") setConn("on");
+  log(raw);
+
+  let line = raw, isAck = false;
+  if (line.startsWith("ACK:")) { isAck = true; line = line.slice(4); }
+
+  let m;
+  if ((m = /^(LAMP|PLUG):([01])$/.exec(line))) {
+    const key = m[1].toLowerCase();
+    S[key] = Number(m[2]);
+    clearPending(key);
+  } else if ((m = /^LIMIT:(-?\d{1,3})$/.exec(line))) {
+    S.limit = parseInt(m[1], 10);
+    S.limitConfirmed = true;
+    saveLimit(S.limit);
+    $("limitInput").value = S.limit;
+  } else if ((m = /^DOOR:(OPEN|CLOSED)$/.exec(line))) {
+    if (doorSynced && S.door !== m[1]) addDoorEvent(m[1]);
+    doorSynced = true;
+    S.door = m[1];
+  } else if ((m = /^TEMP:(-?\d+(?:\.\d)?)$/.exec(line))) {
+    S.temp = parseFloat(m[1]);
+    history.push(S.temp);
+    if (history.length > HISTORY_MAX) history.shift();
+  } else if ((m = /^ALARM:([01])$/.exec(line))) {
+    const next = Number(m[1]);
+    if (next === 1 && S.alarm === 0 && navigator.vibrate && document.visibilityState === "visible") {
+      navigator.vibrate([200, 100, 200]);
+    }
+    S.alarm = next;
+  } else if (line.startsWith("ERR:") && !isAck) {
+    toast("Board didn’t understand: " + line.slice(4));
+  }
+  render();
+}
+
+/* ---------- Commands ---------- */
+function clearPending(key) {
+  pending[key] = false;
+  clearTimeout(pendingTimers[key]);
+}
+
+async function toggle(key) {
+  if (pending[key]) return;
+  const want = S[key] === 1 ? 0 : 1;
+  pending[key] = true;
+  pendingTimers[key] = setTimeout(() => {
+    pending[key] = false;
+    render();
+    toast("No answer from the board");
+  }, 2500);
+  render();
+  const ok = await send(key.toUpperCase() + ":" + want);
+  if (!ok) { clearPending(key); render(); }
+}
+
+function readLimitInput() {
+  const v = Number($("limitInput").value);
+  if (!Number.isInteger(v) || v < LIMIT_MIN || v > LIMIT_MAX) {
+    toast("Enter a whole number from " + LIMIT_MIN + " to " + LIMIT_MAX);
+    return null;
+  }
+  return v;
+}
+
+async function setLimit() {
+  const v = readLimitInput();
+  if (v === null) return;
+  S.limit = v;
+  saveLimit(v);
+  S.limitConfirmed = false;
+  render();
+  if (await send("LIMIT:" + v)) toast("Limit set to " + v + " °C");
+}
+
+/* ---------- Rendering ---------- */
+function fmt1(n) { return n.toFixed(1); }
+
+function render() {
+  const online = S.conn === "on" || S.conn === "stale";
+
+  /* temperature */
+  const hot = S.alarm === 1;
+  const tv = $("tempValue");
+  tv.firstChild.nodeValue = S.temp === null ? "--.-" : fmt1(S.temp);
+  tv.classList.toggle("hot", hot);
+  $("alarm").classList.toggle("show", hot);
+
+  /* gauge */
+  const L = S.limit, T = S.temp;
+  const ref = T === null ? L : T;
+  let lo = Math.floor((Math.min(ref, L) - 10) / 10) * 10;
+  let hi = Math.ceil((Math.max(ref, L) + 10) / 10) * 10;
+  if (hi - lo < 40) hi = lo + 40;
+  const pct = (v) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+  $("gaugeFill").style.width = (T === null ? 0 : pct(T)) + "%";
+  $("gaugeFill").classList.toggle("hot", hot);
+  $("gaugeMark").style.left = pct(L) + "%";
+  $("gLo").textContent = lo + "°";
+  $("gHi").textContent = hi + "°";
+  $("gTag").textContent = "limit " + L + "°";
+  drawSpark();
+
+  /* door */
+  const dt = $("doorText");
+  dt.textContent = S.door === "OPEN" ? "Open" : S.door === "CLOSED" ? "Closed" : "Unknown";
+  $("doorIcon").setAttribute("d", S.door === "OPEN"
+    ? "M5 21V3h10v18M3 21h18M15 5l5 2v12l-5 2"
+    : "M5 21V3h10v18M3 21h18M12 12h.01");
+
+  /* tiles */
+  for (const key of ["lamp", "plug"]) {
+    const tile = $(key + "Tile");
+    const v = S[key];
+    tile.disabled = !online;
+    tile.setAttribute("aria-pressed", v === 1 ? "true" : "false");
+    tile.classList.toggle("pending", pending[key]);
+    $(key + "State").textContent = pending[key] ? "Waiting…" : v === 1 ? "On" : v === 0 ? "Off" : "Unknown";
+  }
+
+  /* limit */
+  $("limitSet").disabled = !online;
+  $("rawSend").disabled = !online;
+  $("limitNote").textContent = S.limitConfirmed ? "Confirmed by the board" : "Not confirmed by the board";
+}
+
+function drawSpark() {
+  const n = history.length;
+  const path = $("sparkPath"), line = $("sparkLimit");
+  const L = S.limit;
+  let lo = Math.min(L, ...(n ? history : [L]));
+  let hi = Math.max(L, ...(n ? history : [L]));
+  if (hi - lo < 4) { hi += 2; lo -= 2; }
+  const y = (v) => 54 - ((v - lo) / (hi - lo)) * 48;
+  line.setAttribute("y1", y(L));
+  line.setAttribute("y2", y(L));
+  if (n < 2) { path.setAttribute("d", ""); return; }
+  const step = 300 / (HISTORY_MAX - 1);
+  let d = "";
+  for (let i = 0; i < n; i++) {
+    const x = 300 - (n - 1 - i) * step;
+    d += (i ? "L" : "M") + x.toFixed(1) + " " + y(history[i]).toFixed(1);
+  }
+  path.setAttribute("d", d);
+}
+
+/* ---------- Wiring ---------- */
+$("connectBtn").addEventListener("click", () => {
+  if (S.conn === "off") connect(false);
+  else disconnect();
+});
+$("pickBtn").addEventListener("click", () => connect(true));
+$("lampTile").addEventListener("click", () => toggle("lamp"));
+$("plugTile").addEventListener("click", () => toggle("plug"));
+$("limitSet").addEventListener("click", setLimit);
+$("doorClear").addEventListener("click", () => {
+  if (doorLog.length && confirm("Clear the saved door history?")) {
+    doorLog = [];
+    saveDoorLog();
+    renderDoorLog();
+  }
+});
+$("limitUp").addEventListener("click", () => {
+  const v = Number($("limitInput").value) || 0;
+  $("limitInput").value = Math.min(LIMIT_MAX, v + 1);
+});
+$("limitDown").addEventListener("click", () => {
+  const v = Number($("limitInput").value) || 0;
+  $("limitInput").value = Math.max(LIMIT_MIN, v - 1);
+});
+$("rawForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("rawInput").value.trim();
+  if (v) { send(v); $("rawInput").value = ""; }
+});
+
+/* ---------- Startup ---------- */
+$("limitInput").value = S.limit;
+renderDoorLog();
+
+if (!("serial" in navigator)) {
+  $("unsupported").classList.add("show");
+  $("connectBtn").disabled = true;
+  $("pickBtn").disabled = true;
+}
+
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+render();
+
+/* Reopen the previously allowed device without showing the picker */
+(async () => {
+  if (!("serial" in navigator)) return;
+  try {
+    const known = await navigator.serial.getPorts();
+    if (known.length === 1 && !userDisconnected) {
+      setConn("connecting", "Reconnecting to the last device");
+      await openPort(known[0]);
+    }
+  } catch (e) {
+    setConn("off");
+  }
+})();
+</script>
+</body>
+</html>

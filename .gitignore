@@ -1,0 +1,26 @@
+# IAR Build Outputs
+Debug/
+Release/
+Exe/
+List/
+Obj/
+
+# IAR User & Session Settings
+settings/
+*.wsdt
+*.wspos
+*.dni
+*.dbgdt
+*.cspy
+
+# IAR Temporary & Browse Files
+*.pbd
+*.pbi
+*.xcl
+*.crun
+*.sim
+*.cout
+*.dep
+
+# IAR Version Upgrade Backups
+Backup*/
