@@ -7,8 +7,6 @@
  *                UART1_Handler     -> received bytes into a ring buffer
  *                GPIOPortA_Handler -> the door moved (edge on PA4)
  *                SystickHandler    -> 1 ms tick, "one second passed" flag
- * Author: Ahmedhh
- * Date: December 3, 2026
  *
  * Pin map (same for every team):
  *   PA2 -> Lamp relay IN        PA3 -> Plug relay IN

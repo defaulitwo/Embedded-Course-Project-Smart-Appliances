@@ -2,8 +2,6 @@
  * File: relay.c
  * Module: Relay HAL (Hardware Abstraction Layer)
  * Description: Lamp relay (PA2) and plug relay (PA3) on a 2-channel module
- * Author: Ahmedhh
- * Date: December 2, 2026
  ******************************************************************************/
  
 #include "relay.h"

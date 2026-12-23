@@ -2,8 +2,6 @@
  * File: dio.h
  * Module: DIO (Digital Input/Output)
  * Description: Header file for TM4C123GH6PM GPIO Driver
- * Author: Ahmedhh
- * Date: November 22, 2025
  ******************************************************************************/
  
 #ifndef DIO_H_

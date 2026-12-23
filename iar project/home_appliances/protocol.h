@@ -3,8 +3,6 @@
  * Module: Protocol (App <-> Board text messages)
  * Description: Turns one received text line into a Command.
  *              Pure C logic: no registers.
- * Author: Ahmedhh
- * Date: December 2, 2026
  ******************************************************************************/
  
 #ifndef PROTOCOL_H_

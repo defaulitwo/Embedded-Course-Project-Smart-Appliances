@@ -3,8 +3,6 @@
  * Module: UART1 (Universal Asynchronous Receiver/Transmitter)
  * Description: Source file for TM4C123GH6PM UART1 Driver (Register Level)
  *              Interrupt-driven receive with a ring buffer.
- * Author: Ahmedhh
- * Date: December 3, 2026
  ******************************************************************************/
  
 #include "uart1.h"

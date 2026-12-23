@@ -2,8 +2,6 @@
  * File: adc.c
  * Module: ADC (Analog to Digital Converter)
  * Description: Source file for TM4C123GH6PM ADC Driver
- * Author: Ahmedhh
- * Date: December 8, 2025
  ******************************************************************************/
  
 #include "adc.h"

@@ -3,8 +3,6 @@
  * Module: Application logic
  * Description: Executes commands, builds the messages for the phone,
  *              decides the temperature alarm.
- * Author: Ahmedhh
- * Date: December 2, 2026
  ******************************************************************************/
  
 #ifndef APP_H_

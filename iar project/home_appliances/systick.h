@@ -2,8 +2,6 @@
  * File: systick.h
  * Module: SysTick (System Timer)
  * Description: 1 ms interrupt time base + a "one second passed" flag
- * Author: Ahmedhh
- * Date: December 3, 2026
  ******************************************************************************/
  
 #ifndef SYSTICK_H_

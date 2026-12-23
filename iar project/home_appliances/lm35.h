@@ -2,8 +2,6 @@
  * File: lm35.h
  * Module: LM35 HAL (Temperature sensor)
  * Description: LM35 OUT on PE3 (AIN0), 10 mV per degree C
- * Author: Ahmedhh
- * Date: December 2, 2026
  ******************************************************************************/
  
 #ifndef LM35_H_

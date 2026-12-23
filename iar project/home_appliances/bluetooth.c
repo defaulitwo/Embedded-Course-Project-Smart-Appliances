@@ -4,8 +4,6 @@
  * Description: Sends and receives newline-terminated text lines.
  *              The bytes are already waiting in the UART1 ring buffer
  *              (filled by UART1_Handler); here we only assemble lines.
- * Author: Ahmedhh
- * Date: December 3, 2026
  ******************************************************************************/
  
 #include "bluetooth.h"
